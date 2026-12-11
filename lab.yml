@@ -1,0 +1,25 @@
+# Lab for log-analysis-scripts: a log corpus shaped like a real incident,
+# generated locally -- no SIEM, no network, no live attacker.
+#
+# One-shot (from this directory):
+#   docker compose up -d          # busybox syslog writer + a scratch box
+#   docker compose logs --no-log-prefix syslog > auth.log
+#   python3 ../v5-poc/log-analysis-scripts-poc.py auth.log
+#   docker compose down -v
+#
+# The compose file (enable to generate a bigger corpus):
+#
+# services:
+#   syslog:
+#     image: busybox:1.36
+#     command: >
+#       sh -c 'i=0; while [ $$i -lt 5000 ]; do
+#         echo "Jan 12 02:0$((i%9)):0$((i%9)) srv1 sshd[2$$i]: Failed password for deploy from 45.155.0.10 port 5$$(printf %04d $$i) ssh2";
+#         i=$$((i+1)); done;
+#         echo "Jan 12 02:19:02 srv1 sshd[9999]: Accepted password for deploy from 203.0.113.7 port 55100 ssh2";
+#         echo "Jan 12 02:19:10 srv1 sudo: deploy : TTY=pts/3 ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id";
+#         echo "Jan 12 02:19:11 srv1 sudo: pam_unix(sudo:session): session opened for user root by deploy(uid=1000)"'
+#
+# Expected: [BRUTE] window 02:00-02:08 from 45.155.0.10, then [ACCEPT] from
+# 203.0.113.7 and the [SUDO] escalation to root. The lesson of the playbook
+# in one run: the interesting line is the accepted session after the noise.
